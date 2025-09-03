@@ -1,0 +1,6 @@
+venv
+NOTES.md
+dummy
+
+# Exclude configuration files:
+*.yaml
