@@ -214,11 +214,17 @@ class IkeaControl(Hass):
 
     def _set_previous_lamp(self, _: Optional[Entity] = None) -> Entity:
         new_current = self._entity_store.previous()
-        self._flash_lamp(new_current, self._flash_time)
+        self._set_lamp_helper(new_current)
 
     def _set_next_lamp(self, _: Optional[Entity] = None) -> Entity:
         new_current = self._entity_store.next()
-        self._flash_lamp(new_current, self._flash_time)
+        self._set_lamp_helper(new_current)
+
+    def _set_lamp_helper(self, entity: Entity) -> None:
+        if entity.get_state() == STATE_OFF:
+            entity.turn_on()
+        else:
+            self._flash_lamp(entity, self._flash_time)
 
     def _flash_lamp(self, lamp: Entity, time_s: float) -> None:
         if lamp.get_state() == STATE_OFF:
@@ -228,6 +234,7 @@ class IkeaControl(Hass):
             lamp.turn_off()
             time.sleep(time_s)
 
+        # Turn lamp off in thread and turn on in callback once complete:
         future = self.submit_to_executor(
             turn_off_and_wait, callback=lambda _: lamp.turn_on()
         )
