@@ -15,6 +15,7 @@ Features:
 * Press left/right short to traverse through the registered lamps
 * The selected lamp flashes upon selection
 * Control the brightness (short up/down) and light color (long up/down) of the currently selected lamp
+  * These funcitons are unavailable for static (non-dimmable, static color) devices
 * Switch on/off the currently selected lamp (short on/off)
 * Toggle all registered lamps (long on/off):
   * If at least one lamp is on: Turn all lamps on

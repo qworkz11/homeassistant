@@ -173,18 +173,24 @@ class IkeaControl(Hass):
         friendly_name = entity.get_state(attribute=ATT_FRIENDLY_NAME)
         old_brightness = entity.get_state(attribute=ATT_BRIGHTNESS)
 
-        if entity.get_state() == STATE_OFF and not turn_on_if_off:
+        # For static devices, reading the brightness attribute returns None
+        if old_brightness:
+            if entity.get_state() == STATE_OFF and not turn_on_if_off:
+                self.log(
+                    f"Ignoring brightness change because device is off: {friendly_name}"
+                )
+                return
+
+            # Specify minimum brightness to avoid the entity switching off:
+            entity.turn_on(brightness=max(self._min_brightness, old_brightness + step))
+
             self.log(
-                f"Ignoring brightness change because device is off: {friendly_name}"
+                f"Setting brightness of {friendly_name}: {old_brightness}->{entity.get_state(attribute=ATT_BRIGHTNESS)}"
             )
-            return
-
-        # Specify minimum brightness to avoid the entity switching off:
-        entity.turn_on(brightness=max(self._min_brightness, old_brightness + step))
-
-        self.log(
-            f"Setting brightness of {friendly_name}: {old_brightness}->{entity.get_state(attribute=ATT_BRIGHTNESS)}"
-        )
+        else:
+            self.log(
+                f"Skipping brightness change for {friendly_name}: Device does not support dimming"
+            )
 
     def _change_light_color(
         self, entity: Entity, step_kelvin: int, turn_on_if_off: bool = False
@@ -195,22 +201,30 @@ class IkeaControl(Hass):
             self.log(f"Ignoring color change because device is off: {friendly_name}")
             return
 
-        old_color_temp_kelvin = int(entity.get_state(attribute=ATT_COLOR_TEMP_KELVIN))
+        current_kelvin = entity.get_state(attribute=ATT_COLOR_TEMP_KELVIN)
 
-        new_temp_k = old_color_temp_kelvin + step_kelvin
-        min_temp = entity.get_state(attribute=ATT_MIN_COLOR_TEMP_KELVIN)
-        max_temp = entity.get_state(attribute=ATT_MAX_COLOR_TEMP_KELVIN)
+        # For devices with static light temp reading the attribute returns None:
+        if current_kelvin:
+            old_color_temp_kelvin = int(current_kelvin)
 
-        if new_temp_k > max_temp:
-            new_temp_k = max_temp
-        elif new_temp_k < min_temp:
-            new_temp_k = min_temp
+            new_temp_k = old_color_temp_kelvin + step_kelvin
+            min_temp = entity.get_state(attribute=ATT_MIN_COLOR_TEMP_KELVIN)
+            max_temp = entity.get_state(attribute=ATT_MAX_COLOR_TEMP_KELVIN)
 
-        entity.turn_on(color_temp_kelvin=new_temp_k)
+            if new_temp_k > max_temp:
+                new_temp_k = max_temp
+            elif new_temp_k < min_temp:
+                new_temp_k = min_temp
 
-        self.log(
-            f"Set color temp (Kelvin): {friendly_name} {old_color_temp_kelvin}->{entity.get_state(attribute=ATT_COLOR_TEMP_KELVIN)}"
-        )
+            entity.turn_on(color_temp_kelvin=new_temp_k)
+
+            self.log(
+                f"Set color temp (Kelvin): {friendly_name} {old_color_temp_kelvin}->{entity.get_state(attribute=ATT_COLOR_TEMP_KELVIN)}"
+            )
+        else:
+            self.log(
+                f"Skipping color temp change for {friendly_name}: Device does not support color temp changes"
+            )
 
     def _set_previous_lamp(self, _: Optional[Entity] = None) -> Entity:
         new_current = self._entity_store.previous()
