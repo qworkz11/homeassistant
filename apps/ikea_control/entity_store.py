@@ -31,7 +31,7 @@ class TraversableEntityStore:
 
     @entities.setter
     def entities(self, _: Any) -> None:
-        raise NotImplemented
+        raise NotImplementedError("Setting entities is not implemented")
 
     def next(self) -> Entity:
         """Set the next entitiy in the list as the current one and return it.
